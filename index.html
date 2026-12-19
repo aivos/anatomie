@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anatomický atlas svalů 3D</title>
-<meta name="claude:search" content="Interaktivní 3D anatomický model člověka se všemi svaly a kostrou z reálných anatomických dat, s otáčením, přibližováním a odkrýváním hlubších vrstev. Po kliknutí na sval se zobrazí jeho latinský název, funkce, začátek a úpon, doporučené silové cviky, fyzioterapie a cviky při bolesti úponu. Připomíná 3D anatomický atlas typu Complete Anatomy nebo Zygote Body, spojený s klikací svalovou mapou cviků.">
+<meta name="claude:search" content="Interaktivní 3D anatomický model člověka se všemi svaly a kostrou z reálných anatomických dat, s otáčením, přibližováním a odkrýváním hlubších vrstev. Po kliknutí na sval se zobrazí jeho latinský název, funkce, začátek a úpon, doporučené silové cviky, fyzioterapie a cviky při bolesti úponu, s odkazy na videa na YouTube. Připomíná 3D anatomický atlas typu Complete Anatomy nebo Zygote Body, spojený s klikací svalovou mapou cviků.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -101,6 +101,13 @@ main.band{padding-top:clamp(14px,2vw,24px)}
 .list li i{position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;color:#fff;background:var(--mus)}
 .list.ph li i{background:var(--sel)}
 .list.tp li i{background:#c98a12}
+.yt{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:none;min-height:32px}
+.yt::before{content:'';width:0;height:0;border-left:8px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.yt.v{color:#d6261d}
+:root[data-theme=dark] .yt.v{color:#ff6b61}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .yt.v{color:#ff6b61}}
+.yt:hover{text-decoration:underline}
+.list li .yt{display:flex}
 .att{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 16px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px}
 .att dt{font-weight:600;color:var(--mute)}
 .att dd{margin:0}
@@ -135,10 +142,10 @@ footer .ver{margin:14px 0 0;font-size:13px;color:#d9b3af}
 <footer class="band"><div class="wrap">
 <p>Doporučení jsou obecná, pro zdravé dospělé, a nenahrazují vyšetření lékařem ani fyzioterapeutem. Při ostré nebo vystřelující bolesti, otoku, bolesti po úrazu, necitlivosti či slabosti končetiny nejdřív k odborníkovi.</p>
 <p>3D data: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">BodyParts3D</a>, © The Database Center for Life Science, CC BY 4.0, a <a href="https://www.z-anatomy.com/">Z-Anatomy</a> (Gauthier Kervyn), CC BY-SA 4.0, ve sloučení projektu <a href="https://github.com/JohanBellander/BodyExplorer">BodyExplorer</a>. Upraveno: zjednodušení sítí a kvantizace pro web. Model představuje dospělého muže, jeden referenční jedinec.</p>
-<p class="ver" id="ver">Verze v01.06 · nahráno do repozitáře 19. 12. 2026 v 17:06</p>
+<p class="ver" id="ver">Verze v01.07 · nahráno do repozitáře 19. 12. 2026 v 17:11</p>
 </div></footer>
 
-<script src="data.js?v=4"></script>
+<script src="data.js?v=5"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -147,6 +154,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const {R, M, group, boneName, boneAtt} = window.ATLAS;
 const latinPart = window.ATLAS.latinPart || (n => n), boneLatin = window.ATLAS.boneLatin || (n => n);
+const YT = window.ATLAS.YT || {}, NOLINK = window.ATLAS.NOLINK || new Set();
 const $ = s => document.querySelector(s);
 const viewer = $('#viewer'), canvas = $('#c'), P = $('#panel'), tip = $('#tip');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -335,7 +343,8 @@ function hover(e){
 
 /* ---------- panel ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const items = (arr, cls) => `<ol class="list ${cls}">${arr.map(([a, b], i) => `<li><i>${i + 1}</i><b>${a}</b><span>${b}</span></li>`).join('')}</ol>`;
+const ytl = (n, g) => YT[n] ? `<a class="yt v" href="https://www.youtube.com/watch?v=${YT[n]}" target="_blank" rel="noopener">Video ukázka na YouTube</a>` : NOLINK.has(n) ? '' : `<a class="yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n + ' ' + g)}" target="_blank" rel="noopener">Hledat na YouTube</a>`;
+const items = (arr, cls, g = '') => `<ol class="list ${cls}">${arr.map(([a, b], i) => `<li><i>${i + 1}</i><b>${a}</b><span>${b}</span>${ytl(a, g)}</li>`).join('')}</ol>`;
 function panelM(g){
   const d = M[g];
   let part = '';
@@ -343,9 +352,9 @@ function panelM(g){
   P.innerHTML = `<p class="reg">${d.r}</p><h2>${d.n}</h2><p class="la">${d.la}</p>${part}<p class="fn">${d.f}</p>
   ${d.o ? `<dl class="att"><dt>Začátek</dt><dd>${d.o}</dd><dt>Úpon</dt><dd>${d.i}</dd></dl>` : ''}
   <div class="pa"><button data-a="focus">Přiblížit na modelu</button>${mode !== 'bone' ? `<button data-a="hide">Skrýt a ukázat hlubší vrstvu</button>` : ''}</div>
-  <h3>Silové cviky</h3>${items(d.ex, 'ex')}
-  <h3>Fyzioterapie a regenerace</h3>${items(d.ph, 'ph')}
-  ${d.tp ? `<h3>Když bolí úpon</h3><p class="tpt">${d.tp.t}</p>${items(d.tp.ex, 'tp')}<p class="rule">Šlacha potřebuje zátěž, ne úplný klid. Bolest při cvičení do 3–4 z 10 je v pořádku, pokud do druhého rána nezesílí. Zátěž přidávej postupně 6–12 týdnů. Po úrazu, při otoku, náhlém lupnutí nebo bez zlepšení do 6 týdnů jdi k lékaři nebo fyzioterapeutovi.</p>` : ''}
+  <h3>Silové cviky</h3>${items(d.ex, 'ex', d.n)}
+  <h3>Fyzioterapie a regenerace</h3>${items(d.ph, 'ph', d.n)}
+  ${d.tp ? `<h3>Když bolí úpon</h3><p class="tpt">${d.tp.t}</p>${items(d.tp.ex, 'tp', d.n)}<p class="rule">Šlacha potřebuje zátěž, ne úplný klid. Bolest při cvičení do 3–4 z 10 je v pořádku, pokud do druhého rána nezesílí. Zátěž přidávej postupně 6–12 týdnů. Po úrazu, při otoku, náhlém lupnutí nebo bez zlepšení do 6 týdnů jdi k lékaři nebo fyzioterapeutovi.</p>` : ''}
   ${d.t ? `<p class="warn"><strong>Na co si dát pozor:</strong> ${d.t}</p>` : ''}`;
 }
 function panelB(o){

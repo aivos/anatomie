@@ -7,6 +7,7 @@ Interaktivní 3D model lidského těla se svaly a kostrou. Po kliknutí na sval 
 - 467 svalů a šlach, 201 kostí, rozdělených do 77 skupin s českým popisem
 - Latinské názvy všech svalových částí a kostí
 - U hlavních svalů končetin začátek a úpon a cviky při bolesti úponu (tendinopatii)
+- U cviků odkazy na YouTube: 82 cviků s ověřeným videem, ostatní s odkazem na vyhledávání
 - Režimy: povrchové svaly, všechny svaly, svaly s průhlednou kostrou, kostra
 - Skrytí vybraného svalu odkryje hlubší vrstvu
 - Rejstřík a vyhledávání česky i latinsky
