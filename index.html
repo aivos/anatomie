@@ -38,9 +38,11 @@ header p{margin:0;max-width:60ch;color:#f3d9d6;font-size:16px}
 <style>
 main.band{padding-top:clamp(14px,2vw,24px)}
 .app{display:grid;gap:clamp(16px,2vw,28px);grid-template-columns:minmax(0,1fr)}
-@media(min-width:960px){.app{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.viewer{position:sticky;top:12px}}
+@media(min-width:960px){.app{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
 .viewer{position:relative;height:min(84vh,920px);min-height:480px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 35%,#3a2a26 0%,#1d1517 55%,#0e0a0b 100%);color:#f3ece9;touch-action:none;user-select:none}
 @media(max-width:959px){.viewer{height:72vh;min-height:440px}}
+/* on wide screens the model stays in view while the exercises on the right are scrolled */
+@media(min-width:960px){.viewer{position:sticky;top:12px;height:min(calc(100vh - 24px),920px)}}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
 #c.pt{cursor:pointer}
 .bar{position:absolute;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none}
