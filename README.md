@@ -8,6 +8,7 @@ Interaktivní 3D model lidského těla se svaly a kostrou. Po kliknutí na sval 
 - Latinské názvy všech svalových částí a kostí
 - U hlavních svalů končetin začátek a úpon a cviky při bolesti úponu (tendinopatii)
 - U cviků odkazy na YouTube: 82 cviků s ověřeným videem, ostatní s odkazem na vyhledávání
+- Poradce „Co tě bolí?“: podle popisu potíže zvýrazní svaly na modelu (na GitHub Pages offline podle klíčových slov, v artefaktu na claude.ai odpovídá Claude)
 - Režimy: povrchové svaly, všechny svaly, svaly s průhlednou kostrou, kostra
 - Skrytí vybraného svalu odkryje hlubší vrstvu
 - Rejstřík a vyhledávání česky i latinsky

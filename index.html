@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anatomický atlas svalů 3D</title>
-<meta name="claude:search" content="Interaktivní 3D anatomický model člověka se všemi svaly a kostrou z reálných anatomických dat, s otáčením, přibližováním a odkrýváním hlubších vrstev. Po kliknutí na sval se zobrazí jeho latinský název, funkce, začátek a úpon, doporučené silové cviky, fyzioterapie a cviky při bolesti úponu, s odkazy na videa na YouTube. Připomíná 3D anatomický atlas typu Complete Anatomy nebo Zygote Body, spojený s klikací svalovou mapou cviků.">
+<meta name="claude:search" content="Interaktivní 3D anatomický model člověka se všemi svaly a kostrou z reálných anatomických dat, s otáčením, přibližováním a odkrýváním hlubších vrstev. Po kliknutí na sval se zobrazí jeho latinský název, funkce, začátek a úpon, doporučené silové cviky, fyzioterapie a cviky při bolesti úponu, s odkazy na videa na YouTube. Poradce „Co tě bolí?“ podle popsané potíže zvýrazní svaly, na které se zaměřit. Připomíná 3D anatomický atlas typu Complete Anatomy nebo Zygote Body, spojený s klikací svalovou mapou cviků.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -117,8 +117,41 @@ main.band{padding-top:clamp(14px,2vw,24px)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip.on{background:var(--sel);color:#fff;border-color:var(--sel)}
 .empty{color:var(--mute)}
+.side{display:grid;gap:22px;align-content:start}
+.ask{background:light-dark(#fbf3ef,#221a1c);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ask h2{font-size:26px;font-weight:800}
+.askp{margin:6px 0 10px;color:var(--mute);font-size:15px}
+#askq{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.askb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+#askgo{border:0;border-radius:12px;background:var(--band);color:#fff;font-weight:600;padding:0 18px;min-height:44px}
+#askgo[disabled]{opacity:.6}
+#askmode{font-size:13px;color:var(--mute)}
+.askx{margin-top:10px}.askx .chip{font-size:13px;min-height:34px}
+#askr:empty{display:none}
+#askr{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.ar h3{font-size:20px;margin:0 0 6px}
+.ar p{margin:0 0 10px;font-size:15px}
+.ar ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.ar li button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.ar li button:focus-visible{outline:3px solid var(--sel)}
+.ar li b{display:flex;align-items:center;gap:8px;font-weight:600}
+.ar li b::before{content:'';width:10px;height:10px;border-radius:50%;background:#f0a020;flex:none}
+.ar li span{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+.ar .tips{margin:0 0 10px;padding-left:18px;font-size:15px}
+.ar .meta{font-size:13px;color:var(--mute)}
+.ar .clr{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:36px;font-size:14px}
 </style>
+<div class="side">
+<section class="ask" aria-label="Poradce: co tě bolí">
+<h2>Co tě bolí?</h2>
+<p class="askp">Popiš potíž vlastními slovy. Ukážu svaly, na které se zaměřit, a rozsvítím je na modelu.</p>
+<form id="askf"><textarea id="askq" rows="3" placeholder="Např. bolí mě koleno na vnější straně při běhu z kopce"></textarea>
+<div class="askb"><button type="submit" id="askgo">Najít svaly</button><span id="askmode">Offline rádce podle klíčových slov</span></div></form>
+<div class="chips askx"><button class="chip" data-q="Bolí mě koleno na vnější straně při běhu z kopce">Koleno zvenku při běhu</button><button class="chip" data-q="Bolí mě pata zespodu ráno při prvních krocích">Pata ráno</button><button class="chip" data-q="Bolí mě rameno, když zvedám ruku nad hlavu">Rameno nad hlavou</button><button class="chip" data-q="Bolí mě krk a šíje při práci u počítače">Šíje u počítače</button></div>
+<div id="askr" aria-live="polite"></div>
+</section>
 <aside class="panel" id="panel" aria-live="polite"><p class="empty">Načítám model…</p></aside>
+</div>
 </div></main>
 
 <style>
@@ -142,10 +175,10 @@ footer .ver{margin:14px 0 0;font-size:13px;color:#d9b3af}
 <footer class="band"><div class="wrap">
 <p>Doporučení jsou obecná, pro zdravé dospělé, a nenahrazují vyšetření lékařem ani fyzioterapeutem. Při ostré nebo vystřelující bolesti, otoku, bolesti po úrazu, necitlivosti či slabosti končetiny nejdřív k odborníkovi.</p>
 <p>3D data: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">BodyParts3D</a>, © The Database Center for Life Science, CC BY 4.0, a <a href="https://www.z-anatomy.com/">Z-Anatomy</a> (Gauthier Kervyn), CC BY-SA 4.0, ve sloučení projektu <a href="https://github.com/JohanBellander/BodyExplorer">BodyExplorer</a>. Upraveno: zjednodušení sítí a kvantizace pro web. Model představuje dospělého muže, jeden referenční jedinec.</p>
-<p class="ver" id="ver">Verze v01.07 · nahráno do repozitáře 19. 12. 2026 v 17:11</p>
+<p class="ver" id="ver">Verze v01.08 · nahráno do repozitáře 19. 12. 2026 v 18:49</p>
 </div></footer>
 
-<script src="data.js?v=5"></script>
+<script src="data.js?v=6"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -189,11 +222,13 @@ const MAT = {
   mus: mk(0xa83a33, {roughness: .5}), ten: mk(0xe8dbc5, {roughness: .38}), bone: mk(0xe9dfca, {roughness: .62}),
   musT: mk(0xa83a33, {transparent: true, opacity: .22, depthWrite: false}), tenT: mk(0xe8dbc5, {transparent: true, opacity: .22, depthWrite: false}),
   sel: mk(0x2f7df6, {emissive: 0x0b2a6e, emissiveIntensity: .55, roughness: .4}), hov: mk(0xe0705f, {emissive: 0x3a0e08, emissiveIntensity: .3}),
-  boneSel: mk(0x7fb0ff, {emissive: 0x0b2a6e, emissiveIntensity: .35}), boneHov: mk(0xf6d6a2)
+  boneSel: mk(0x7fb0ff, {emissive: 0x0b2a6e, emissiveIntensity: .35}), boneHov: mk(0xf6d6a2),
+  foc: mk(0xf0a020, {emissive: 0x5a2c00, emissiveIntensity: .45, roughness: .45})
 };
 
 /* ---------- state ---------- */
 const MUS = [], BON = [], GROUPS = {};
+let focus = new Set();
 let mode = 'sup', cur = null, curPart = null, curBone = null, hov = null, hidden = new Set();
 const bodyBox = new THREE.Box3();
 /* deep muscles: hidden in the surface view, where they would poke through the layer above */
@@ -247,8 +282,9 @@ load().catch(e => { $('#load').innerHTML = `<b>Model se nepodařilo načíst</b>
 function apply(){
   for (const o of MUS) {
     const u = o.userData, isSel = u.g === cur, isHov = hov && hov.isMus && u.g === hov.g;
-    o.visible = mode !== 'bone' && !hidden.has(u.g) && !(mode === 'sup' && DEEP.has(u.g) && u.g !== cur);
-    o.material = isSel ? MAT.sel : isHov ? MAT.hov : mode === 'both' ? (u.ten ? MAT.tenT : MAT.musT) : (u.ten ? MAT.ten : MAT.mus);
+    const isFoc = focus.has(u.g);
+    o.visible = mode !== 'bone' && !hidden.has(u.g) && !(mode === 'sup' && DEEP.has(u.g) && u.g !== cur && !isFoc);
+    o.material = isSel ? MAT.sel : isHov ? MAT.hov : isFoc ? MAT.foc : mode === 'both' ? (u.ten ? MAT.tenT : MAT.musT) : (u.ten ? MAT.ten : MAT.mus);
     o.renderOrder = isSel ? 2 : 1;
   }
   for (const o of BON) {
@@ -388,11 +424,71 @@ $('#bShow').onclick = () => { hidden.clear(); apply(); };
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-a]');
   if (a && cur) { if (a.dataset.a === 'focus') { if (innerWidth < 960) viewer.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}); focusGroup(cur); } else hideCur(); return; }
+  if (e.target.closest('[data-clear]')) { focus.clear(); $('#askr').innerHTML = ''; apply(); return; }
+  const am = e.target.closest('.am[data-id]');
+  if (am) { sel(am.dataset.id, {focus: true}); P.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}); return; }
   const c = e.target.closest('.chip[data-id]');
   if (c) { sel(c.dataset.id, {focus: true}); viewer.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}); }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && (cur || curBone)) { cur = null; curBone = null; curPart = null; apply(); marks(); } });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (M[h] && h !== cur) sel(h, {focus: true}); });
+
+/* ---------- adviser: Claude in the claude.ai artifact, offline keyword adviser elsewhere ---------- */
+const advise = window.ATLAS.advise || (() => null);
+let sample = null;
+(async () => { try { const c = window.claude; if (!c || !c.use) return; sample = await c.use('sample'); if (sample) $('#askmode').textContent = 'Odpovídá Claude (AI)'; } catch (e) { sample = null; } })();
+function focusGroups(gs){
+  const box = new THREE.Box3(); let n = 0;
+  for (const g of gs) for (const o of GROUPS[g] || []) { box.expandByObject(o); n++; }
+  if (!n) return;
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  const zc = bodyBox.getCenter(new THREE.Vector3()).z;
+  const back = gs.filter(g => { const b = new THREE.Box3(); for (const o of GROUPS[g] || []) b.expandByObject(o); return b.getCenter(new THREE.Vector3()).z < zc - 0.015; }).length > gs.length / 2;
+  const r = Math.max(s.x, s.y, s.z * .6);
+  const d = THREE.MathUtils.clamp(r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05, .6, 2.6);
+  flyTo(new THREE.Vector3(c.x, c.y + d * .08, c.z + (back ? -d : d)), c);
+}
+function showAdvice(res, by){
+  const ids = res.m.filter(g => M[g] && GROUPS[g]);
+  focus = new Set(ids); cur = null; curPart = null; curBone = null;
+  if (mode === 'bone') mode = 'sup';
+  if (mode === 'sup' && ids.some(g => DEEP.has(g))) mode = 'all';
+  apply(); marks(); focusGroups(ids);
+  $('#askr').innerHTML = `<div class="ar"><h3>${esc(res.t)}</h3><p>${esc(res.s)}</p>
+  <p class="meta">Svaly, na které se zaměřit (oranžově na modelu). Klepni na sval pro cviky a fyzioterapii.</p>
+  <ul>${ids.map(g => `<li><button data-id="${g}" class="am"><b>${esc(M[g].n)}</b>${res.why && res.why[g] ? `<span>${esc(res.why[g])}</span>` : ''}</button></li>`).join('')}</ul>
+  ${res.tips && res.tips.length ? `<ul class="tips">${res.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+  ${res.alt ? `<p class="meta">Může jít také o: ${esc(res.alt)}</p>` : ''}
+  ${res.rf ? `<p class="warn"><strong>Kdy k lékaři:</strong> ${esc(res.rf)}</p>` : ''}
+  <p class="meta">${by} Nenahrazuje vyšetření lékařem ani fyzioterapeutem.</p>
+  <button class="clr" data-clear="1">Zrušit zvýraznění</button></div>`;
+}
+async function ask(q){
+  q = q.trim(); if (!q) return;
+  const btn = $('#askgo'); btn.disabled = true;
+  if (sample) {
+    $('#askr').innerHTML = '<p class="meta">Claude přemýšlí…</p>';
+    const list = Object.keys(M).map(k => `${k}: ${M[k].n} (${M[k].la})`).join('\n');
+    const prompt = `Jsi zkušený fyzioterapeut a trenér. Uživatel popsal potíž:\n"""${q.slice(0, 600)}"""\n\nZ tohoto seznamu svalových skupin (id: název) vyber 3–7 nejdůležitějších, na které se má zaměřit (posílit, uvolnit nebo protáhnout):\n${list}\n\nOdpověz pouze JSON objektem v češtině: {"nazev": "pravděpodobná příčina, krátce, bez jistoty diagnózy", "shrnuti": "2–3 věty srozumitelně", "svaly": [{"id": "id ze seznamu", "proc": "proč tento sval, 1 věta"}], "tipy": ["2–4 konkrétní tipy"], "varovani": "kdy jít k lékaři, nebo prázdný řetězec"}. Používej jen id ze seznamu. Pokud popis nesouvisí se svaly nebo pohybovým aparátem, vrať prázdné pole svaly a vysvětli to ve shrnuti.`;
+    try {
+      const r = await sample.json(prompt, {modelTier: 'default'});
+      const ids = (r.svaly || []).map(x => x && x.id).filter(id => M[id]);
+      const why = {}; (r.svaly || []).forEach(x => { if (x && M[x.id]) why[x.id] = String(x.proc || ''); });
+      if (ids.length) { showAdvice({t: String(r.nazev || 'Doporučení'), s: String(r.shrnuti || ''), m: ids, why, tips: (r.tipy || []).map(String), rf: String(r.varovani || '')}, 'Odpověď vytvořil Claude (AI) a může se mýlit.'); btn.disabled = false; return; }
+      $('#askr').innerHTML = `<p class="meta">${esc(String(r.shrnuti || 'K tomuto popisu jsem nenašel konkrétní svaly. Zkus napsat, kde přesně to bolí a při čem.'))}</p>`;
+      btn.disabled = false; return;
+    } catch (e) {
+      if (e && e.code === 'not_granted') { sample = null; $('#askmode').textContent = 'Offline rádce podle klíčových slov'; }
+    }
+  }
+  const res = advise(q);
+  if (res) showAdvice(res, 'Offline rádce podle klíčových slov, bez AI.');
+  else $('#askr').innerHTML = '<p class="meta">Tohle offline rádce nepoznal. Zkus napsat, která část těla bolí (např. koleno, rameno, kříž), na které straně a při jakém pohybu.</p>';
+  btn.disabled = false;
+}
+$('#askf').addEventListener('submit', e => { e.preventDefault(); ask($('#askq').value); });
+$('#askq').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask($('#askq').value); } });
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('#askq').value = b.dataset.q; ask(b.dataset.q); });
 
 /* ---------- index ---------- */
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
