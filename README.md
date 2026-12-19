@@ -5,7 +5,7 @@ Interaktivní 3D model lidského těla se svaly a kostrou. Po kliknutí na sval 
 **Web:** https://aivos.github.io/anatomie/
 
 - 467 svalů a šlach, 201 kostí, rozdělených do 77 skupin s českým popisem
-- Režimy: svaly, svaly s průhlednou kostrou, kostra
+- Režimy: povrchové svaly, všechny svaly, svaly s průhlednou kostrou, kostra
 - Skrytí vybraného svalu odkryje hlubší vrstvu
 - Rejstřík a vyhledávání česky i latinsky
 
@@ -23,6 +23,6 @@ Lokálně spusť přes jednoduchý server (`python3 -m http.server`), ze souboru
 - **Z-Anatomy** (Gauthier Kervyn), licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - Sloučené a zarovnané sítě převzaty z projektu [BodyExplorer](https://github.com/JohanBellander/BodyExplorer)
 
-Úpravy: svaření vrcholů, zjednodušení sítí (meshoptimizer) a kvantizace (KHR_mesh_quantization). Upravené modely v `models/` se šíří pod licencí CC BY-SA 4.0.
+Úpravy: svaření vrcholů, odstranění aponeuróz šikmých a příčného břišního svalu v místě přímého svalu břišního (aby byl vidět), zjednodušení sítí (meshoptimizer) a kvantizace (KHR_mesh_quantization). Upravené modely v `models/` se šíří pod licencí CC BY-SA 4.0.
 
 Doporučení jsou obecná a nenahrazují vyšetření lékařem ani fyzioterapeutem.

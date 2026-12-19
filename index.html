@@ -68,11 +68,11 @@ main.band{padding-top:clamp(14px,2vw,24px)}
 <section class="viewer" id="viewer" aria-label="3D anatomický model">
 <canvas id="c"></canvas>
 <div class="bar top">
-<div class="seg" role="group" aria-label="Zobrazení"><button id="mMus" aria-pressed="true">Svaly</button><button id="mBoth" aria-pressed="false">Svaly a kostra</button><button id="mBone" aria-pressed="false">Kostra</button></div>
+<div class="seg" role="group" aria-label="Zobrazení"><button id="mSup" aria-pressed="true">Povrchové</button><button id="mAll" aria-pressed="false">Všechny svaly</button><button id="mBoth" aria-pressed="false">Svaly a kostra</button><button id="mBone" aria-pressed="false">Kostra</button></div>
 <div class="seg" role="group" aria-label="Pohled"><button data-v="front">Zepředu</button><button data-v="back">Zezadu</button><button data-v="left">Zleva</button><button data-v="right">Zprava</button></div>
 </div>
 <div class="bar bot">
-<p class="hint" id="hint">Táhni pro otočení, kolečkem nebo dvěma prsty přibliž. Klikni na sval.</p>
+<p class="hint" id="hint">Táhni pro otočení, kolečkem nebo dvěma prsty přibliž. Klikni na sval. Hluboké svaly najdeš ve „Všechny svaly“ nebo po skrytí svalu nad nimi.</p>
 <div class="act"><button id="bHide">Skrýt vybraný sval</button><button id="bShow" hidden>Zobrazit skryté</button></div>
 </div>
 <div id="tip"></div>
@@ -175,11 +175,13 @@ const MAT = {
 
 /* ---------- state ---------- */
 const MUS = [], BON = [], GROUPS = {};
-let mode = 'mus', cur = null, curPart = null, curBone = null, hov = null, hidden = new Set();
+let mode = 'sup', cur = null, curPart = null, curBone = null, hov = null, hidden = new Set();
 const bodyBox = new THREE.Box3();
+/* deep muscles: hidden in the surface view, where they would poke through the layer above */
+const DEEP = new Set((window.DEEP_OVERRIDE || ['intercostal','transversus','diaphragm','deep-back','serr-post','pecmin','subclavius','ql','rhomboids','supra','subscap','deep-neck','suboccip','larynx','eye','pelvic','deep-rot','piriformis','vast-int','tib-post','deep-flex-leg','popliteus','supinator','coracobr']));
 
 /* ---------- loading ---------- */
-const SIZES = {'models/muscles.glb': 5605136, 'models/skeleton.glb': 2208792};
+const SIZES = {'models/muscles.glb': 5567464, 'models/skeleton.glb': 2208792};
 const TOTAL = SIZES['models/muscles.glb'] + SIZES['models/skeleton.glb'];
 const got = {};
 const fmt = b => (b / 1048576).toFixed(1).replace('.', ',');
@@ -226,15 +228,15 @@ load().catch(e => { $('#load').innerHTML = `<b>Model se nepodařilo načíst</b>
 function apply(){
   for (const o of MUS) {
     const u = o.userData, isSel = u.g === cur, isHov = hov && hov.isMus && u.g === hov.g;
-    o.visible = mode !== 'bone' && !hidden.has(u.g);
+    o.visible = mode !== 'bone' && !hidden.has(u.g) && !(mode === 'sup' && DEEP.has(u.g) && u.g !== cur);
     o.material = isSel ? MAT.sel : isHov ? MAT.hov : mode === 'both' ? (u.ten ? MAT.tenT : MAT.musT) : (u.ten ? MAT.ten : MAT.mus);
     o.renderOrder = isSel ? 2 : 1;
   }
   for (const o of BON) {
-    o.visible = mode !== 'mus';
+    o.visible = true;
     o.material = o === curBone ? MAT.boneSel : (hov && hov.bone === o) ? MAT.boneHov : MAT.bone;
   }
-  $('#mMus').setAttribute('aria-pressed', mode === 'mus'); $('#mBoth').setAttribute('aria-pressed', mode === 'both'); $('#mBone').setAttribute('aria-pressed', mode === 'bone');
+  $('#mSup').setAttribute('aria-pressed', mode === 'sup'); $('#mAll').setAttribute('aria-pressed', mode === 'all'); $('#mBoth').setAttribute('aria-pressed', mode === 'both'); $('#mBone').setAttribute('aria-pressed', mode === 'bone');
   const hb = $('#bHide'); hb.hidden = mode === 'bone' || !cur || hidden.has(cur);
   const sb = $('#bShow'); sb.hidden = !hidden.size; sb.textContent = `Zobrazit skryté (${hidden.size})`;
   render();
@@ -274,7 +276,7 @@ function pick(e){
   const r = canvas.getBoundingClientRect();
   ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const list = mode === 'bone' ? BON : MUS.filter(o => o.visible);
+  const list = mode === 'bone' ? BON : [...MUS.filter(o => o.visible), ...BON];
   const hit = ray.intersectObjects(list, false)[0];
   if (!hit) return null;
   const o = hit.object;
@@ -331,7 +333,8 @@ function panelB(o){
 function sel(g, opt = {}){
   if (!M[g] || !GROUPS[g]) return;
   cur = g; curPart = opt.part || null; curBone = null;
-  if (mode === 'bone') mode = 'mus';
+  if (mode === 'bone') mode = 'sup';
+  if (mode === 'sup' && DEEP.has(g)) mode = 'all';
   hidden.delete(g);
   apply(); panelM(g); marks();
   try { history.replaceState(null, '', '#' + g); } catch (e) {}
@@ -342,14 +345,16 @@ function selBone(o){ curBone = o; cur = null; curPart = null; apply(); panelB(o)
 function marks(){ document.querySelectorAll('.chip[data-id]').forEach(e => e.classList.toggle('on', e.dataset.id === cur)); }
 
 /* ---------- controls ---------- */
-$('#mMus').onclick = () => { mode = 'mus'; curBone = null; apply(); };
+$('#mSup').onclick = () => { mode = 'sup'; curBone = null; apply(); };
+$('#mAll').onclick = () => { mode = 'all'; curBone = null; apply(); };
 $('#mBoth').onclick = () => { mode = 'both'; apply(); };
 $('#mBone').onclick = () => { mode = 'bone'; apply(); };
-$('#bHide').onclick = () => { if (cur) { hidden.add(cur); hov = null; apply(); } };
+const hideCur = () => { if (!cur) return; hidden.add(cur); hov = null; if (mode === 'sup') mode = 'all'; apply(); };
+$('#bHide').onclick = hideCur;
 $('#bShow').onclick = () => { hidden.clear(); apply(); };
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-a]');
-  if (a && cur) { if (a.dataset.a === 'focus') { if (innerWidth < 960) viewer.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}); focusGroup(cur); } else { hidden.add(cur); apply(); } return; }
+  if (a && cur) { if (a.dataset.a === 'focus') { if (innerWidth < 960) viewer.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}); focusGroup(cur); } else hideCur(); return; }
   const c = e.target.closest('.chip[data-id]');
   if (c) { sel(c.dataset.id, {focus: true}); viewer.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}); }
 });
