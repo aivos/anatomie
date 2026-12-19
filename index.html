@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anatomický atlas svalů 3D</title>
-<meta name="claude:search" content="Interaktivní 3D anatomický model člověka se všemi svaly a kostrou z reálných anatomických dat, s otáčením, přibližováním a odkrýváním hlubších vrstev. Po kliknutí na sval se zobrazí jeho funkce, doporučené silové cviky a fyzioterapie. Připomíná 3D anatomický atlas typu Complete Anatomy nebo Zygote Body, spojený s klikací svalovou mapou cviků.">
+<meta name="claude:search" content="Interaktivní 3D anatomický model člověka se všemi svaly a kostrou z reálných anatomických dat, s otáčením, přibližováním a odkrýváním hlubších vrstev. Po kliknutí na sval se zobrazí jeho latinský název, funkce, začátek a úpon, doporučené silové cviky, fyzioterapie a cviky při bolesti úponu. Připomíná 3D anatomický atlas typu Complete Anatomy nebo Zygote Body, spojený s klikací svalovou mapou cviků.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -98,6 +98,12 @@ main.band{padding-top:clamp(14px,2vw,24px)}
 .list li span{color:var(--mute);font-size:15px}
 .list li i{position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;color:#fff;background:var(--mus)}
 .list.ph li i{background:var(--sel)}
+.list.tp li i{background:#c98a12}
+.att{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 16px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.att dt{font-weight:600;color:var(--mute)}
+.att dd{margin:0}
+.tpt{margin:-2px 0 10px;font-weight:600}
+.rule{margin:10px 0 0;font-size:14px;color:var(--mute)}
 .warn{margin:18px 0 0;padding:14px 16px;border-radius:12px;background:light-dark(#fff3d6,#3a2f14);color:light-dark(#4a3500,#f6e2b0);font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip.on{background:var(--sel);color:#fff;border-color:var(--sel)}
@@ -135,7 +141,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
-const {R, M, group, boneName, boneAtt} = window.ATLAS;
+const {R, M, group, boneName, boneAtt, latinPart, boneLatin} = window.ATLAS;
 const $ = s => document.querySelector(s);
 const viewer = $('#viewer'), canvas = $('#c'), P = $('#panel'), tip = $('#tip');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -265,7 +271,7 @@ function focusGroup(g){
   const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   const back = c.z < bodyBox.getCenter(new THREE.Vector3()).z - 0.015;
   const r = Math.max(s.x, s.y, s.z * .6);
-  const d = THREE.MathUtils.clamp(r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.5, .7, 2.8);
+  const d = THREE.MathUtils.clamp(r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.1, .6, 2.2);
   flyTo(new THREE.Vector3(c.x, c.y + d * .08, c.z + (back ? -d : d)), c);
 }
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
@@ -317,16 +323,18 @@ const items = (arr, cls) => `<ol class="list ${cls}">${arr.map(([a, b], i) => `<
 function panelM(g){
   const d = M[g];
   let part = '';
-  if (curPart) { const u = curPart.userData; part = `<p class="part">Vybraná část: <b>${u.side === 'L' ? 'levá strana' : u.side === 'R' ? 'pravá strana' : 'střed těla'}</b> · ${esc(u.name.replace(/ \(\d+\)$/, ''))}</p>`; }
+  if (curPart) { const u = curPart.userData; part = `<p class="part">Vybraná část: <b>${u.side === 'L' ? 'levá strana' : u.side === 'R' ? 'pravá strana' : 'střed těla'}</b> · <i>${esc(latinPart(u.name))}</i></p>`; }
   P.innerHTML = `<p class="reg">${d.r}</p><h2>${d.n}</h2><p class="la">${d.la}</p>${part}<p class="fn">${d.f}</p>
+  ${d.o ? `<dl class="att"><dt>Začátek</dt><dd>${d.o}</dd><dt>Úpon</dt><dd>${d.i}</dd></dl>` : ''}
   <div class="pa"><button data-a="focus">Přiblížit na modelu</button>${mode !== 'bone' ? `<button data-a="hide">Skrýt a ukázat hlubší vrstvu</button>` : ''}</div>
   <h3>Silové cviky</h3>${items(d.ex, 'ex')}
   <h3>Fyzioterapie a regenerace</h3>${items(d.ph, 'ph')}
+  ${d.tp ? `<h3>Když bolí úpon</h3><p class="tpt">${d.tp.t}</p>${items(d.tp.ex, 'tp')}<p class="rule">Šlacha potřebuje zátěž, ne úplný klid. Bolest při cvičení do 3–4 z 10 je v pořádku, pokud do druhého rána nezesílí. Zátěž přidávej postupně 6–12 týdnů. Po úrazu, při otoku, náhlém lupnutí nebo bez zlepšení do 6 týdnů jdi k lékaři nebo fyzioterapeutovi.</p>` : ''}
   ${d.t ? `<p class="warn"><strong>Na co si dát pozor:</strong> ${d.t}</p>` : ''}`;
 }
 function panelB(o){
   const b = boneName(o.userData.bone), att = boneAtt(o.userData.bone).filter(g => M[g]);
-  P.innerHTML = `<p class="reg">Kostra${b.side ? ' · ' + b.side : ''}</p><h2>${esc(b.cz)}</h2><p class="la">${esc(o.userData.bone.replace(/ \(\d+\)$/, ''))}</p>
+  P.innerHTML = `<p class="reg">Kostra${b.side ? ' · ' + b.side : ''}</p><h2>${esc(b.cz)}</h2><p class="la">${esc(boneLatin(o.userData.bone))}</p>
   <p class="fn">Svaly, které na této kosti a v jejím okolí začínají nebo se upínají. Klepni na sval pro cviky a fyzioterapii.</p>
   <div class="chips">${att.map(g => `<button class="chip" data-id="${g}">${M[g].n}</button>`).join('')}</div>`;
 }
