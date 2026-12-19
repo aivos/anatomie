@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anatomický atlas svalů 3D</title>
+<meta name="claude:search" content="Interaktivní 3D anatomický model člověka se všemi svaly a kostrou z reálných anatomických dat, s otáčením, přibližováním a odkrýváním hlubších vrstev. Po kliknutí na sval se zobrazí jeho funkce, doporučené silové cviky a fyzioterapie. Připomíná 3D anatomický atlas typu Complete Anatomy nebo Zygote Body, spojený s klikací svalovou mapou cviků.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121012);--ink:light-dark(#1b1315,#f3ece9);--mute:light-dark(#6d5d60,#b4a6a6);--band:light-dark(#6e1c24,#4b1218);--card:light-dark(#faf6f4,#1d181a);--line:light-dark(#e7ddd9,#352b2d);--mus:#b2443c;--sel:light-dark(#1f6fe5,#4a96ff);--stage:#151012}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1400px;margin-inline:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{background:var(--band);color:#fff;padding-block:clamp(16px,2.4vw,28px)}
+header .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,4vw,48px);font-weight:800}
+header p{margin:0;max-width:60ch;color:#f3d9d6;font-size:16px}
+</style>
+<header class="band"><div class="wrap">
+<h1>Anatomický atlas svalů 3D</h1>
+<p>Otáčej modelem, klikni na sval a uvidíš jeho funkci, silové cviky a fyzioterapii. Svaly a kosti jsou z reálných anatomických dat.</p>
+</div></header>
+
+<style>
+main.band{padding-top:clamp(14px,2vw,24px)}
+.app{display:grid;gap:clamp(16px,2vw,28px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.app{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.viewer{position:sticky;top:12px}}
+.viewer{position:relative;height:min(84vh,920px);min-height:480px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 35%,#3a2a26 0%,#1d1517 55%,#0e0a0b 100%);color:#f3ece9;touch-action:none;user-select:none}
+@media(max-width:959px){.viewer{height:72vh;min-height:440px}}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#c.pt{cursor:pointer}
+.bar{position:absolute;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none}
+.bar>*{pointer-events:auto}
+.top{top:10px}.bot{bottom:10px;align-items:end}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:rgba(20,14,15,.72);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12)}
+.seg button{border:0;background:none;color:#d9cbc8;font-weight:600;font-size:14px;padding:0 12px;min-height:38px;border-radius:9px}
+.seg button[aria-pressed=true]{background:#f3ece9;color:#1b1315}
+.act button{background:rgba(20,14,15,.72);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.16);color:#f3ece9;border-radius:10px;padding:0 12px;min-height:38px;font-size:14px;font-weight:600}
+.act{display:flex;flex-wrap:wrap;gap:6px}
+.act button[hidden]{display:none}
+.hint{font-size:13px;color:#cdbfbc;background:rgba(20,14,15,.6);padding:6px 10px;border-radius:9px;max-width:340px}
+#tip{position:absolute;pointer-events:none;background:#f3ece9;color:#1b1315;font-size:14px;font-weight:600;padding:5px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-150%);opacity:0;transition:opacity .1s;z-index:3}
+#tip.v{opacity:1}
+#tip small{font-weight:500;color:#6d5d60}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:rgba(14,10,11,.55);z-index:4}
+#load b{font:800 22px Archivo,sans-serif}
+#load .pb{width:min(320px,70vw);height:8px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+#load .pb i{display:block;height:100%;width:0;background:#e2695e}
+#load span{font-size:14px;color:#cdbfbc}
+#load.done{display:none}
+@media(max-width:560px){.seg button{padding:0 9px;font-size:13px}.hint{display:none}}
+</style>
+<main class="band"><div class="wrap app">
+<section class="viewer" id="viewer" aria-label="3D anatomický model">
+<canvas id="c"></canvas>
+<div class="bar top">
+<div class="seg" role="group" aria-label="Zobrazení"><button id="mMus" aria-pressed="true">Svaly</button><button id="mBoth" aria-pressed="false">Svaly a kostra</button><button id="mBone" aria-pressed="false">Kostra</button></div>
+<div class="seg" role="group" aria-label="Pohled"><button data-v="front">Zepředu</button><button data-v="back">Zezadu</button><button data-v="left">Zleva</button><button data-v="right">Zprava</button></div>
+</div>
+<div class="bar bot">
+<p class="hint" id="hint">Táhni pro otočení, kolečkem nebo dvěma prsty přibliž. Klikni na sval.</p>
+<div class="act"><button id="bHide">Skrýt vybraný sval</button><button id="bShow" hidden>Zobrazit skryté</button></div>
+</div>
+<div id="tip"></div>
+<div id="load"><b>Načítám 3D model</b><div class="pb"><i id="pbar"></i></div><span id="ptxt">0 MB z 7,8 MB</span></div>
+</section>
+
+<style>
+.panel{min-height:300px}
+.reg{font-size:14px;font-weight:600;color:var(--band);margin:0 0 6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .reg{color:#f09a92}}
+:root[data-theme=dark] .reg{color:#f09a92}
+.panel h2{font-size:clamp(30px,3.4vw,42px);font-weight:800}
+.la{font-style:italic;color:var(--mute);margin:.35em 0 0;font-size:16px}
+.part{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.part b{color:var(--ink);font-weight:600}
+.fn{font-size:17px;margin:14px 0 14px;max-width:62ch}
+.pa{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.pa button,.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:38px;font-size:14px;font-weight:500}
+.panel h3{font-size:22px;margin:22px 0 10px;font-weight:800}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 52px;position:relative}
+.list li b{display:block;font-weight:600}
+.list li span{color:var(--mute);font-size:15px}
+.list li i{position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;color:#fff;background:var(--mus)}
+.list.ph li i{background:var(--sel)}
+.warn{margin:18px 0 0;padding:14px 16px;border-radius:12px;background:light-dark(#fff3d6,#3a2f14);color:light-dark(#4a3500,#f6e2b0);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip.on{background:var(--sel);color:#fff;border-color:var(--sel)}
+.empty{color:var(--mute)}
+</style>
+<aside class="panel" id="panel" aria-live="polite"><p class="empty">Načítám model…</p></aside>
+</div></main>
+
+<style>
+.idx{border-top:1px solid var(--line)}
+.idx h2{font-size:clamp(28px,3vw,38px);font-weight:800}
+.idxhead{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;margin-bottom:18px}
+#q{font-size:16px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:min(380px,100%)}
+.grp{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:8px 20px;padding:14px 0;border-top:1px solid var(--line)}
+.grp h3{font-size:17px;font-weight:600;font-family:Inter,sans-serif;padding-top:8px}
+@media(max-width:600px){.grp{grid-template-columns:minmax(0,1fr)}}
+footer{background:var(--band);color:#f3d9d6;font-size:15px}
+footer p{margin:0 0 10px;max-width:90ch}
+footer a{color:#fff}
+</style>
+<section class="band idx"><div class="wrap">
+<div class="idxhead"><h2>Rejstřík svalů</h2><input id="q" type="search" placeholder="Hledat sval, např. biceps nebo gluteus" aria-label="Hledat sval"></div>
+<div id="idx"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Doporučení jsou obecná, pro zdravé dospělé, a nenahrazují vyšetření lékařem ani fyzioterapeutem. Při ostré nebo vystřelující bolesti, otoku, bolesti po úrazu, necitlivosti či slabosti končetiny nejdřív k odborníkovi.</p>
+<p>3D data: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">BodyParts3D</a>, © The Database Center for Life Science, CC BY 4.0, a <a href="https://www.z-anatomy.com/">Z-Anatomy</a> (Gauthier Kervyn), CC BY-SA 4.0, ve sloučení projektu <a href="https://github.com/JohanBellander/BodyExplorer">BodyExplorer</a>. Upraveno: zjednodušení sítí a kvantizace pro web. Model představuje dospělého muže, jeden referenční jedinec.</p>
+</div></footer>
+
+<script src="data.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const {R, M, group, boneName, boneAtt} = window.ATLAS;
+const $ = s => document.querySelector(s);
+const viewer = $('#viewer'), canvas = $('#c'), P = $('#panel'), tip = $('#tip');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- renderer ---------- */
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 20);
+scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xfff3ea, 0x2a1816, 1.15));
+const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(1.2, 1.6, 2.5); camera.add(key);
+const fill = new THREE.DirectionalLight(0xffd9cc, 0.7); fill.position.set(-2, 0.4, 1); camera.add(fill);
+const rim = new THREE.DirectionalLight(0xffe6d8, 1.1); rim.position.set(0, 2, -3); camera.add(rim);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.12; controls.rotateSpeed = 0.8;
+controls.minDistance = 0.18; controls.maxDistance = 5; controls.zoomToCursor = true;
+
+let need = true;
+const render = () => { need = true; };
+controls.addEventListener('change', render);
+function frame(){ requestAnimationFrame(frame); const moved = controls.update(); if (tween) stepTween(); if (need || moved || tween) { renderer.render(scene, camera); need = false; } }
+function resize(){ const w = viewer.clientWidth, h = viewer.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); render(); }
+new ResizeObserver(resize).observe(viewer);
+
+/* ---------- materials ---------- */
+const mk = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .55, metalness: 0, ...o});
+const MAT = {
+  mus: mk(0xa83a33, {roughness: .5}), ten: mk(0xe8dbc5, {roughness: .38}), bone: mk(0xe9dfca, {roughness: .62}),
+  musT: mk(0xa83a33, {transparent: true, opacity: .22, depthWrite: false}), tenT: mk(0xe8dbc5, {transparent: true, opacity: .22, depthWrite: false}),
+  sel: mk(0x2f7df6, {emissive: 0x0b2a6e, emissiveIntensity: .55, roughness: .4}), hov: mk(0xe0705f, {emissive: 0x3a0e08, emissiveIntensity: .3}),
+  boneSel: mk(0x7fb0ff, {emissive: 0x0b2a6e, emissiveIntensity: .35}), boneHov: mk(0xf6d6a2)
+};
+
+/* ---------- state ---------- */
+const MUS = [], BON = [], GROUPS = {};
+let mode = 'mus', cur = null, curPart = null, curBone = null, hov = null, hidden = new Set();
+const bodyBox = new THREE.Box3();
+
+/* ---------- loading ---------- */
+const SIZES = {'models/muscles.glb': 5605136, 'models/skeleton.glb': 2208792};
+const TOTAL = SIZES['models/muscles.glb'] + SIZES['models/skeleton.glb'];
+const got = {};
+const fmt = b => (b / 1048576).toFixed(1).replace('.', ',');
+async function fetchBuf(url){
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url + ' ' + res.status);
+  const reader = res.body.getReader(), chunks = []; let n = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); n += value.length; got[url] = n; progress(); }
+  const out = new Uint8Array(n); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out.buffer;
+}
+function progress(){ const s = Object.values(got).reduce((a, b) => a + b, 0); $('#pbar').style.width = Math.min(100, s / TOTAL * 100) + '%'; $('#ptxt').textContent = `${fmt(s)} MB z ${fmt(TOTAL)} MB`; }
+
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; root.scale.setScalar(0.001); scene.add(root);
+const loader = new GLTFLoader();
+
+async function load(){
+  const [mb, sb] = await Promise.all([fetchBuf('models/muscles.glb'), fetchBuf('models/skeleton.glb')]);
+  const [mg, sg] = await Promise.all([loader.parseAsync(mb, ''), loader.parseAsync(sb, '')]);
+  root.add(mg.scene, sg.scene);
+  const clean = n => n.replace(/_/g, ' ').replace(/ \d+$/, '').trim();
+  mg.scene.traverse(o => { if (!o.isMesh) return;
+    const name = clean(o.name), g = group(name); if (!g || !M[g]) { o.visible = false; return; }
+    const nm = name.toLowerCase();
+    o.userData = {g, name, side: /\bleft\b/.test(nm) ? 'L' : /\bright\b/.test(nm) ? 'R' : '', ten: o.material && o.material.name === 'tendon'};
+    (GROUPS[g] ??= []).push(o); MUS.push(o);
+  });
+  sg.scene.traverse(o => { if (!o.isMesh) return; o.userData = {bone: clean(o.name)}; BON.push(o); });
+  root.updateMatrixWorld(true);
+  bodyBox.setFromObject(root);
+  const c = bodyBox.getCenter(new THREE.Vector3());
+  root.position.sub(new THREE.Vector3(c.x, bodyBox.min.y, c.z));
+  root.updateMatrixWorld(true);
+  bodyBox.setFromObject(root);
+  $('#load').classList.add('done');
+  apply();
+  const h = location.hash.slice(1);
+  if (M[h]) sel(h, {focus: true}); else { view('front', true); sel('deltoid', {focus: false}); }
+  resize();
+}
+load().catch(e => { $('#load').innerHTML = `<b>Model se nepodařilo načíst</b><span>${String(e.message || e).replace(/[<>&]/g, '')}</span>`; console.error(e); });
+
+/* ---------- appearance ---------- */
+function apply(){
+  for (const o of MUS) {
+    const u = o.userData, isSel = u.g === cur, isHov = hov && hov.isMus && u.g === hov.g;
+    o.visible = mode !== 'bone' && !hidden.has(u.g);
+    o.material = isSel ? MAT.sel : isHov ? MAT.hov : mode === 'both' ? (u.ten ? MAT.tenT : MAT.musT) : (u.ten ? MAT.ten : MAT.mus);
+    o.renderOrder = isSel ? 2 : 1;
+  }
+  for (const o of BON) {
+    o.visible = mode !== 'mus';
+    o.material = o === curBone ? MAT.boneSel : (hov && hov.bone === o) ? MAT.boneHov : MAT.bone;
+  }
+  $('#mMus').setAttribute('aria-pressed', mode === 'mus'); $('#mBoth').setAttribute('aria-pressed', mode === 'both'); $('#mBone').setAttribute('aria-pressed', mode === 'bone');
+  const hb = $('#bHide'); hb.hidden = mode === 'bone' || !cur || hidden.has(cur);
+  const sb = $('#bShow'); sb.hidden = !hidden.size; sb.textContent = `Zobrazit skryté (${hidden.size})`;
+  render();
+}
+
+/* ---------- camera ---------- */
+let tween = null;
+function flyTo(pos, target, ms = 650){
+  if (RM) { camera.position.copy(pos); controls.target.copy(target); render(); return; }
+  tween = {p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, s: performance.now(), d: ms};
+}
+function stepTween(){
+  const k = Math.min(1, (performance.now() - tween.s) / tween.d), e = k < .5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
+  camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e);
+  if (k >= 1) tween = null;
+}
+function view(v, instant){
+  const s = bodyBox.getSize(new THREE.Vector3()), c = bodyBox.getCenter(new THREE.Vector3());
+  const d = (s.y / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.12 / Math.min(1, camera.aspect * 1.6);
+  const dir = {front: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0]}[v];
+  const pos = new THREE.Vector3(c.x + dir[0] * d, c.y + 0.05, c.z + dir[2] * d);
+  if (instant) { camera.position.copy(pos); controls.target.copy(c); render(); } else flyTo(pos, c.clone());
+}
+function focusGroup(g){
+  const box = new THREE.Box3(); for (const o of GROUPS[g]) box.expandByObject(o);
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  const back = c.z < bodyBox.getCenter(new THREE.Vector3()).z - 0.015;
+  const r = Math.max(s.x, s.y, s.z * .6);
+  const d = THREE.MathUtils.clamp(r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.5, .7, 2.8);
+  flyTo(new THREE.Vector3(c.x, c.y + d * .08, c.z + (back ? -d : d)), c);
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
+
+/* ---------- picking ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(e){
+  const r = canvas.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const list = mode === 'bone' ? BON : MUS.filter(o => o.visible);
+  const hit = ray.intersectObjects(list, false)[0];
+  if (!hit) return null;
+  const o = hit.object;
+  return o.userData.g ? {isMus: true, g: o.userData.g, o} : {bone: o};
+}
+let down = null, hoverQ = null;
+canvas.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY}; tip.classList.remove('v'); });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
+  down = null;
+  const h = pick(e);
+  if (!h) return;
+  if (h.isMus) sel(h.g, {part: h.o}); else selBone(h.bone);
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || e.buttons) return;
+  hoverQ = e; requestAnimationFrame(() => { if (!hoverQ) return; const ev = hoverQ; hoverQ = null; hover(ev); });
+});
+canvas.addEventListener('pointerleave', () => { hoverQ = null; setHov(null); });
+function setHov(h){
+  const same = (h && hov && ((h.isMus && hov.isMus && h.g === hov.g) || (h.bone && h.bone === hov.bone))) || (!h && !hov);
+  hov = h; if (!same) apply();
+  canvas.classList.toggle('pt', !!h);
+  if (!h) tip.classList.remove('v');
+}
+function hover(e){
+  const h = pick(e); setHov(h);
+  if (!h) return;
+  const r = viewer.getBoundingClientRect();
+  if (h.isMus) { const s = h.o.userData.side; tip.innerHTML = `${M[h.g].n}${s ? ` <small>${s === 'L' ? 'levá' : 'pravá'}</small>` : ''}`; }
+  else { const b = boneName(h.bone.userData.bone); tip.innerHTML = `${b.cz}${b.side ? ` <small>${b.side.split(' ')[0]}</small>` : ''}`; }
+  tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px'; tip.classList.add('v');
+}
+
+/* ---------- panel ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const items = (arr, cls) => `<ol class="list ${cls}">${arr.map(([a, b], i) => `<li><i>${i + 1}</i><b>${a}</b><span>${b}</span></li>`).join('')}</ol>`;
+function panelM(g){
+  const d = M[g];
+  let part = '';
+  if (curPart) { const u = curPart.userData; part = `<p class="part">Vybraná část: <b>${u.side === 'L' ? 'levá strana' : u.side === 'R' ? 'pravá strana' : 'střed těla'}</b> · ${esc(u.name.replace(/ \(\d+\)$/, ''))}</p>`; }
+  P.innerHTML = `<p class="reg">${d.r}</p><h2>${d.n}</h2><p class="la">${d.la}</p>${part}<p class="fn">${d.f}</p>
+  <div class="pa"><button data-a="focus">Přiblížit na modelu</button>${mode !== 'bone' ? `<button data-a="hide">Skrýt a ukázat hlubší vrstvu</button>` : ''}</div>
+  <h3>Silové cviky</h3>${items(d.ex, 'ex')}
+  <h3>Fyzioterapie a regenerace</h3>${items(d.ph, 'ph')}
+  ${d.t ? `<p class="warn"><strong>Na co si dát pozor:</strong> ${d.t}</p>` : ''}`;
+}
+function panelB(o){
+  const b = boneName(o.userData.bone), att = boneAtt(o.userData.bone).filter(g => M[g]);
+  P.innerHTML = `<p class="reg">Kostra${b.side ? ' · ' + b.side : ''}</p><h2>${esc(b.cz)}</h2><p class="la">${esc(o.userData.bone.replace(/ \(\d+\)$/, ''))}</p>
+  <p class="fn">Svaly, které na této kosti a v jejím okolí začínají nebo se upínají. Klepni na sval pro cviky a fyzioterapii.</p>
+  <div class="chips">${att.map(g => `<button class="chip" data-id="${g}">${M[g].n}</button>`).join('')}</div>`;
+}
+function sel(g, opt = {}){
+  if (!M[g] || !GROUPS[g]) return;
+  cur = g; curPart = opt.part || null; curBone = null;
+  if (mode === 'bone') mode = 'mus';
+  hidden.delete(g);
+  apply(); panelM(g); marks();
+  try { history.replaceState(null, '', '#' + g); } catch (e) {}
+  if (opt.focus) focusGroup(g);
+  if (opt.scroll && innerWidth < 960) P.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'});
+}
+function selBone(o){ curBone = o; cur = null; curPart = null; apply(); panelB(o); marks(); }
+function marks(){ document.querySelectorAll('.chip[data-id]').forEach(e => e.classList.toggle('on', e.dataset.id === cur)); }
+
+/* ---------- controls ---------- */
+$('#mMus').onclick = () => { mode = 'mus'; curBone = null; apply(); };
+$('#mBoth').onclick = () => { mode = 'both'; apply(); };
+$('#mBone').onclick = () => { mode = 'bone'; apply(); };
+$('#bHide').onclick = () => { if (cur) { hidden.add(cur); hov = null; apply(); } };
+$('#bShow').onclick = () => { hidden.clear(); apply(); };
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-a]');
+  if (a && cur) { if (a.dataset.a === 'focus') { if (innerWidth < 960) viewer.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}); focusGroup(cur); } else { hidden.add(cur); apply(); } return; }
+  const c = e.target.closest('.chip[data-id]');
+  if (c) { sel(c.dataset.id, {focus: true}); viewer.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}); }
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && (cur || curBone)) { cur = null; curBone = null; curPart = null; apply(); marks(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (M[h] && h !== cur) sel(h, {focus: true}); });
+
+/* ---------- index ---------- */
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function index(q = ''){
+  const n = norm(q.trim());
+  $('#idx').innerHTML = R.map(r => {
+    const ids = Object.keys(M).filter(k => M[k].r === r && (!n || norm(M[k].n + ' ' + M[k].la).includes(n)));
+    return ids.length ? `<div class="grp"><h3>${r}</h3><div class="chips">${ids.map(k => `<button class="chip${k === cur ? ' on' : ''}" data-id="${k}">${M[k].n}</button>`).join('')}</div></div>` : '';
+  }).join('') || '<p class="empty">Nic nenalezeno. Zkus český nebo latinský název.</p>';
+}
+$('#q').addEventListener('input', e => index(e.target.value));
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const c = $('#idx .chip'); if (c) c.click(); } });
+index();
+resize(); frame();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
