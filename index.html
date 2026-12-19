@@ -134,14 +134,15 @@ footer a{color:#fff}
 <p>3D data: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">BodyParts3D</a>, © The Database Center for Life Science, CC BY 4.0, a <a href="https://www.z-anatomy.com/">Z-Anatomy</a> (Gauthier Kervyn), CC BY-SA 4.0, ve sloučení projektu <a href="https://github.com/JohanBellander/BodyExplorer">BodyExplorer</a>. Upraveno: zjednodušení sítí a kvantizace pro web. Model představuje dospělého muže, jeden referenční jedinec.</p>
 </div></footer>
 
-<script src="data.js"></script>
+<script src="data.js?v=4"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
-const {R, M, group, boneName, boneAtt, latinPart, boneLatin} = window.ATLAS;
+const {R, M, group, boneName, boneAtt} = window.ATLAS;
+const latinPart = window.ATLAS.latinPart || (n => n), boneLatin = window.ATLAS.boneLatin || (n => n);
 const $ = s => document.querySelector(s);
 const viewer = $('#viewer'), canvas = $('#c'), P = $('#panel'), tip = $('#tip');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -278,12 +279,23 @@ document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.data
 
 /* ---------- picking ---------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-function pick(e){
+function hitAt(cx, cy, list){
   const r = canvas.getBoundingClientRect();
-  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
+  return ray.intersectObjects(list, false)[0] || null;
+}
+function pick(e){
   const list = mode === 'bone' ? BON : [...MUS.filter(o => o.visible), ...BON];
-  const hit = ray.intersectObjects(list, false)[0];
+  let hit = hitAt(e.clientX, e.clientY, list);
+  /* a ray through a thin gap between two muscles would land on a bone deep inside: look around the pointer for a muscle first */
+  if (hit && !hit.object.userData.g && mode !== 'bone') {
+    const R = e.pointerType === 'touch' ? 10 : 5;
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2, h = hitAt(e.clientX + Math.cos(a) * R, e.clientY + Math.sin(a) * R, list);
+      if (h && h.object.userData.g && h.distance < hit.distance - 0.01) { hit = h; break; }
+    }
+  }
   if (!hit) return null;
   const o = hit.object;
   return o.userData.g ? {isMus: true, g: o.userData.g, o} : {bone: o};
